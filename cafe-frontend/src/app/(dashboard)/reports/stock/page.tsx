@@ -5,8 +5,10 @@ import api from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { Package, ArrowDownRight, ArrowUpRight, ArrowRightLeft, Calendar } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function StockReportPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [data, setData] = useState<any[]>([]);
@@ -50,16 +52,16 @@ export default function StockReportPage() {
 
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="shrink-0">
           <h1 className="text-3xl font-black text-zinc-900 flex items-center gap-3">
             <Package size={32} className="text-emerald-600" /> 
-            Stock Report
+            {t("Stock Report")}
           </h1>
-          <p className="text-zinc-500 font-medium mt-1">Detailed log of all inventory transactions.</p>
+          <p className="text-zinc-500 font-medium mt-1">{t("Detailed log of all inventory transactions.")}</p>
         </div>
         
-        <div className="flex items-center gap-3 bg-white p-2 rounded-xl border border-zinc-200 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 bg-white p-2 rounded-xl border border-zinc-200 shadow-sm self-start md:self-auto justify-start md:justify-end">
           <Calendar size={18} className="text-zinc-400 ml-2" />
           <input 
             type="date" 
@@ -67,7 +69,7 @@ export default function StockReportPage() {
             onChange={e => setStartDate(e.target.value)}
             className="text-sm font-bold text-zinc-700 bg-transparent border-none outline-none cursor-pointer"
           />
-          <span className="text-zinc-300 font-medium">to</span>
+          <span className="text-zinc-300 font-medium">{t("to")}</span>
           <input 
             type="date" 
             value={endDate}
@@ -84,7 +86,7 @@ export default function StockReportPage() {
             <ArrowDownRight size={28} className="text-emerald-600" />
           </div>
           <div>
-            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">Total Stock In</p>
+            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">{t("Total Stock In")}</p>
             <h3 className="text-3xl font-black text-zinc-900">{loading ? '...' : metrics.stockIn.toFixed(2)}</h3>
           </div>
         </div>
@@ -94,7 +96,7 @@ export default function StockReportPage() {
             <ArrowUpRight size={28} className="text-rose-600" />
           </div>
           <div>
-            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">Total Stock Out</p>
+            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">{t("Total Stock Out")}</p>
             <h3 className="text-3xl font-black text-zinc-900">{loading ? '...' : metrics.stockOut.toFixed(2)}</h3>
           </div>
         </div>
@@ -104,7 +106,7 @@ export default function StockReportPage() {
             <ArrowRightLeft size={28} className={metrics.netFlow >= 0 ? 'text-indigo-600' : 'text-orange-600'} />
           </div>
           <div>
-            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">Net Flow</p>
+            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">{t("Net Flow")}</p>
             <h3 className="text-3xl font-black text-zinc-900">{loading ? '...' : metrics.netFlow.toFixed(2)}</h3>
           </div>
         </div>
@@ -116,21 +118,21 @@ export default function StockReportPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-zinc-50/50 border-b border-zinc-200">
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[180px]">Date</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest">Item Name</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px]">Type</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[150px] text-right">Quantity</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[250px]">Reason</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[180px]">{t("Date")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest">{t("Item Name")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px]">{t("Type")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[150px] text-right">{t("Quantity")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[250px]">{t("Reason")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-12 text-center text-zinc-400 font-medium">Loading report data...</td>
+                  <td colSpan={5} className="p-12 text-center text-zinc-400 font-medium">{t("Loading report data...")}</td>
                 </tr>
               ) : data.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-12 text-center text-zinc-400 font-medium">No inventory transactions found for this period.</td>
+                  <td colSpan={5} className="p-12 text-center text-zinc-400 font-medium">{t("No inventory transactions found for this period.")}</td>
                 </tr>
               ) : (
                 data.map((tx) => {
@@ -150,7 +152,7 @@ export default function StockReportPage() {
                         <span className={`px-3 py-1 rounded-full text-xs font-bold ${
                           isStockIn ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
                         }`}>
-                          {isStockIn ? 'STOCK IN' : 'STOCK OUT'}
+                          {isStockIn ? t('STOCK IN') : t('STOCK OUT')}
                         </span>
                       </td>
                       <td className={`p-5 font-black text-sm whitespace-nowrap text-right ${

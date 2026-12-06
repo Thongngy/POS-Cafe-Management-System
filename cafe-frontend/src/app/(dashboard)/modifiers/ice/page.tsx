@@ -5,12 +5,17 @@ import api from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { Plus, Trash2, ArrowLeft, Snowflake } from "lucide-react";
 import toast from "react-hot-toast";
+import { useLanguage } from "@/lib/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 export default function IceLevelsPage() {
+  const { t } = useLanguage();
   const [levels, setLevels] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [newName, setNewName] = useState("");
+  
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setUser(getUser());
@@ -44,15 +49,17 @@ export default function IceLevelsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this ice level?")) return;
+  const handleDelete = async () => {
+    if (!deleteId) return;
     try {
-      await api.delete(`/modifiers/ice/${id}`);
+      await api.delete(`/modifiers/ice/${deleteId}`);
       toast.success("Ice level deleted successfully");
       fetchLevels();
     } catch (err: any) {
       console.error("Failed to delete ice level", err);
       toast.error(err.response?.data?.message || "Failed to delete ice level");
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -66,24 +73,24 @@ export default function IceLevelsPage() {
       {/* Header */}
       <div className="flex justify-between items-end mb-8">
         <div>
-          <h1 className="text-3xl font-black text-[#111111] mb-1">Ice Levels</h1>
-          <p className="text-zinc-500 font-medium text-sm">Manage ice modifiers for your menu items.</p>
+          <h1 className="text-3xl font-black text-[#111111] mb-1">{t("Ice Levels")}</h1>
+          <p className="text-zinc-500 font-medium text-sm">{t("Manage ice modifiers for your menu items.")}</p>
         </div>
         
         {isAdmin && (
           <form onSubmit={handleAddLevel} className="flex gap-3 items-end">
             <div>
-              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-1">Level Name</label>
+              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-1">{t("Level Name")}</label>
               <input
                 type="text"
-                placeholder="e.g. 100%, No Ice"
+                placeholder={t("e.g. 100%, No Ice")}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 className="text-black placeholder:text-zinc-400 flex-1 p-3 border border-zinc-200 rounded-xl focus:border-zinc-900 outline-none transition-colors"
               />
             </div>
             <button type="submit" className="bg-[#111111] hover:bg-black text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors">
-              <Plus size={18} /> Add Level
+              <Plus size={18} /> {t("Add Level")}
             </button>
           </form>
         )}
@@ -97,11 +104,11 @@ export default function IceLevelsPage() {
           >
             <div className="flex justify-between items-start mb-6">
               <span className="bg-sky-100 text-sky-700 px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest uppercase">
-                ACTIVE
+                {t("ACTIVE")}
               </span>
               {isAdmin && (
                 <button
-                  onClick={() => handleDelete(level.id)}
+                  onClick={() => setDeleteId(level.id)}
                   className="w-8 h-8 flex items-center justify-center rounded-full bg-white/60 hover:bg-rose-100 text-zinc-400 hover:text-rose-500 transition-colors shadow-sm border border-black/5 backdrop-blur-sm"
                 >
                   <Trash2 size={14} />
@@ -120,9 +127,20 @@ export default function IceLevelsPage() {
       
       {levels.length === 0 && (
         <div className="text-center bg-white border border-dashed border-zinc-200 rounded-3xl p-12 mt-6">
-          <p className="text-zinc-400 font-bold">No ice levels found. Add your first level to get started.</p>
+          <p className="text-zinc-400 font-bold">{t("No ice levels found. Add your first level to get started.")}</p>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title={t("Delete Ice Level?")}
+        message={t("Are you sure you want to delete this ice level? This action cannot be undone.")}
+        confirmText={t("Delete")}
+        cancelText={t("Cancel")}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+        isDestructive={true}
+      />
     </div>
   );
 }

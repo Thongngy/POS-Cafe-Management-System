@@ -6,8 +6,10 @@ import { getUser } from "@/lib/auth";
 import { Plus, Edit3, Trash2, Tag, Coffee, Settings2, Image as ImageIcon, Grid, List, UploadCloud, AlertCircle, AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function MenuPage() {
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
@@ -195,8 +197,8 @@ export default function MenuPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-[28px] font-bold text-zinc-900 tracking-tight">Menu Management</h2>
-          <p className="text-zinc-500 mt-1">Organize your offerings and update pricing in real-time.</p>
+          <h2 className="text-[28px] font-bold text-zinc-900 tracking-tight">{t("Menu Management")}</h2>
+          <p className="text-zinc-500 mt-1">{t("Organize your offerings and update pricing in real-time.")}</p>
         </div>
 
         {isAdmin && (
@@ -209,13 +211,13 @@ export default function MenuPage() {
               }}
               className="bg-white border border-zinc-200 text-zinc-700 px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm font-bold hover:bg-zinc-50 transition-colors shadow-sm"
             >
-              <Plus size={16} /> New Category
+              <Plus size={16} /> {t("New Category")}
             </button>
             <button
               onClick={openAddItemModal}
               className="bg-zinc-900 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 text-sm font-bold hover:bg-zinc-800 transition-colors shadow-sm"
             >
-              <Plus size={16} /> Add Item
+              <Plus size={16} /> {t("Add Item")}
             </button>
           </div>
         )}
@@ -231,7 +233,7 @@ export default function MenuPage() {
                 : "bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50"
               }`}
           >
-            All Items
+            {t("All Items")}
           </button>
           {categories.map(cat => (
             <div key={cat.id} className={`flex items-center rounded-full transition-all border ${activeCategoryId === cat.id
@@ -282,20 +284,20 @@ export default function MenuPage() {
             <div className="flex items-center gap-3">
               <h3 className="text-xl font-bold text-zinc-900">{category.name}</h3>
               <span className="bg-zinc-100 text-zinc-500 text-xs font-bold px-2.5 py-1 rounded-full">
-                {category.menuItems.length} items
+                {category.menuItems.length} {t("items")}
               </span>
             </div>
 
             {category.menuItems.length === 0 ? (
               <div className="p-8 border-2 border-dashed border-zinc-200 rounded-2xl text-center">
                 <Coffee size={32} className="mx-auto text-zinc-300 mb-3" />
-                <p className="text-zinc-500 font-medium">No items in this category yet.</p>
+                <p className="text-zinc-500 font-medium">{t("No items in this category yet.")}</p>
                 {isAdmin && (
                   <button
                     onClick={openAddItemModal}
                     className="text-blue-600 font-bold text-sm mt-2 hover:underline"
                   >
-                    Add the first item
+                    {t("Add the first item")}
                   </button>
                 )}
               </div>
@@ -320,7 +322,7 @@ export default function MenuPage() {
                           )}
                           {!item.isAvailable && (
                             <div className="absolute top-3 left-3 bg-rose-100/90 backdrop-blur-sm text-rose-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase shadow-sm">
-                              Sold Out
+                              {t("Sold Out")}
                             </div>
                           )}
                         </div>
@@ -358,7 +360,7 @@ export default function MenuPage() {
                             <div className="flex items-center gap-2">
                               <h4 className="font-bold text-zinc-800">{item.name}</h4>
                               {!item.isAvailable && (
-                                <span className="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Sold Out</span>
+                                <span className="bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">{t("Sold Out")}</span>
                               )}
                             </div>
                             <div className="flex items-center gap-2">
@@ -395,21 +397,21 @@ export default function MenuPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-visible">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 rounded-t-2xl">
               <h3 className="font-bold text-lg text-zinc-900 flex items-center gap-2">
-                <Tag size={18} className="text-zinc-400" /> {editingCategoryId ? "Edit Category" : "New Category"}
+                <Tag size={18} className="text-zinc-400" /> {editingCategoryId ? t("Edit Category") : t("New Category")}
               </h3>
               <button onClick={() => { setShowCategoryModal(false); setEditingCategoryId(null); }} className="text-zinc-400 hover:text-zinc-600">✕</button>
             </div>
             <form onSubmit={handleAddCategory} className="p-6">
-              <label className="block text-sm font-bold text-zinc-700 mb-2">Category Name</label>
+              <label className="block text-sm font-bold text-zinc-700 mb-2">{t("Category Name")}</label>
               <input
                 type="text"
-                placeholder="e.g. Hot Beverages"
+                placeholder={t("e.g. Hot Beverages")}
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
                 className="text-black placeholder:text-zinc-400 w-full p-3 border border-zinc-200 rounded-xl focus:border-zinc-900 outline-none transition-colors mb-6"
               />
               <button type="submit" className="w-full py-3 font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800 transition-colors">
-                {editingCategoryId ? "Update Category" : "Create Category"}
+                {editingCategoryId ? t("Update Category") : t("Create Category")}
               </button>
             </form>
           </div>
@@ -425,8 +427,8 @@ export default function MenuPage() {
                 <AlertTriangle className="text-rose-600" size={24} />
               </div>
               <div>
-                <h3 className="font-extrabold text-xl text-zinc-900 mb-1">Delete Category?</h3>
-                <p className="text-zinc-500 font-medium">Items in this category will become uncategorized.</p>
+                <h3 className="font-extrabold text-xl text-zinc-900 mb-1">{t("Delete Category?")}</h3>
+                <p className="text-zinc-500 font-medium">{t("Items in this category will become uncategorized.")}</p>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
@@ -434,13 +436,13 @@ export default function MenuPage() {
                 onClick={() => setCategoryToDelete(null)}
                 className="px-6 py-2.5 rounded-[14px] border-2 border-zinc-300 text-zinc-800 font-bold hover:bg-zinc-50 transition-colors"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 onClick={handleDeleteCategory}
                 className="px-6 py-2.5 rounded-[14px] bg-[#e60000] text-white font-bold hover:bg-red-700 transition-colors"
               >
-                Delete
+                {t("Delete")}
               </button>
             </div>
           </div>
@@ -456,8 +458,8 @@ export default function MenuPage() {
                 <AlertTriangle className="text-rose-600" size={24} />
               </div>
               <div>
-                <h3 className="font-extrabold text-xl text-zinc-900 mb-1">Delete Menu Item?</h3>
-                <p className="text-zinc-500 font-medium">Are you sure you want to delete this menu item?</p>
+                <h3 className="font-extrabold text-xl text-zinc-900 mb-1">{t("Delete Menu Item?")}</h3>
+                <p className="text-zinc-500 font-medium">{t("Are you sure you want to delete this menu item?")}</p>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
@@ -465,13 +467,13 @@ export default function MenuPage() {
                 onClick={() => setItemToDelete(null)}
                 className="px-6 py-2.5 rounded-[14px] border-2 border-zinc-300 text-zinc-800 font-bold hover:bg-zinc-50 transition-colors"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button 
                 onClick={handleDeleteItem}
                 className="px-6 py-2.5 rounded-[14px] bg-[#e60000] text-white font-bold hover:bg-red-700 transition-colors"
               >
-                Delete
+                {t("Delete")}
               </button>
             </div>
           </div>
@@ -485,16 +487,16 @@ export default function MenuPage() {
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 rounded-t-2xl">
               <h3 className="font-bold text-xl text-zinc-900 flex items-center gap-2">
                 <Coffee size={20} className="text-zinc-400" />
-                {editingItemId ? 'Edit Menu Item' : 'New Menu Item'}
+                {editingItemId ? t('Edit Menu Item') : t('New Menu Item')}
               </h3>
               <button onClick={() => setShowItemModal(false)} className="text-zinc-400 hover:text-zinc-600">✕</button>
             </div>
             <form onSubmit={handleSaveItem} className="p-6 space-y-5">
               <div>
-                <label className="block text-sm font-bold text-zinc-700 mb-1.5">Item Name</label>
+                <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Item Name")}</label>
                 <input
                   type="text"
-                  placeholder="e.g. Cappuccino"
+                  placeholder={t("e.g. Cappuccino")}
                   value={newItem.name}
                   onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
                   className="text-black placeholder:text-zinc-400 w-full p-3 border border-zinc-200 rounded-xl focus:border-zinc-900 outline-none transition-colors"
@@ -503,7 +505,7 @@ export default function MenuPage() {
 
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-zinc-700 mb-1.5">Price ($)</label>
+                  <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Price")} ($)</label>
                   <div className="relative">
                     <span className="absolute left-3 top-3.5 text-zinc-400 text-sm">$</span>
                     <input
@@ -517,7 +519,7 @@ export default function MenuPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-zinc-700 mb-1.5">Discount ($)</label>
+                  <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Discount")} ($)</label>
                   <div className="relative">
                     <span className="absolute left-3 top-3.5 text-zinc-400 text-sm">$</span>
                     <input
@@ -531,16 +533,16 @@ export default function MenuPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-zinc-700 mb-1.5">Category</label>
+                  <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Category")}</label>
                   <Combobox 
                     items={categories}
                     value={categories.find(c => c.id === newItem.categoryId) || null}
                     onChange={(val) => setNewItem({ ...newItem, categoryId: val ? val.id : "" })}
-                    displayValue={(c: any) => c ? c.name : "Select..."}
+                    displayValue={(c: any) => c ? c.name : t("Select category")}
                   >
-                    <ComboboxInput placeholder="Select category" className="!p-3 bg-white border-zinc-200" />
+                    <ComboboxInput placeholder={t("Select category")} className="!p-3 bg-white border-zinc-200" />
                     <ComboboxContent>
-                      <ComboboxEmpty>No category found</ComboboxEmpty>
+                      <ComboboxEmpty>{t("No category found")}</ComboboxEmpty>
                       <ComboboxList>
                         {(c: any) => <ComboboxItem key={c.id} value={c}>{c.name}</ComboboxItem>}
                       </ComboboxList>
@@ -551,7 +553,7 @@ export default function MenuPage() {
 
               {/* Image Upload */}
               <div>
-                <label className="block text-sm font-bold text-zinc-700 mb-1.5">Item Image</label>
+                <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Item Image")}</label>
                 <div className="relative border-2 border-dashed border-zinc-200 rounded-xl hover:border-zinc-400 transition-colors bg-zinc-50 group cursor-pointer overflow-hidden">
                   <input
                     type="file"
@@ -575,15 +577,15 @@ export default function MenuPage() {
                         <img src={`http://localhost:5001${newItem.imageUrl}`} className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-zinc-900 truncate">Current Image</p>
-                        <p className="text-xs text-zinc-500">Click or drag to change</p>
+                        <p className="text-sm font-bold text-zinc-900 truncate">{t("Current Image")}</p>
+                        <p className="text-xs text-zinc-500">{t("Click or drag to change")}</p>
                       </div>
                     </div>
                   ) : (
                     <div className="p-6 flex flex-col items-center justify-center text-zinc-400 group-hover:text-zinc-600">
                       <UploadCloud size={28} className="mb-2" />
-                      <p className="text-sm font-bold">Click to upload image</p>
-                      <p className="text-xs">JPG, PNG, GIF</p>
+                      <p className="text-sm font-bold">{t("Click to upload image")}</p>
+                      <p className="text-xs">{t("JPG, PNG, GIF")}</p>
                     </div>
                   )}
                 </div>
@@ -596,7 +598,7 @@ export default function MenuPage() {
                   onChange={(e) => setNewItem({ ...newItem, isAvailable: e.target.checked })}
                   className="w-5 h-5 accent-zinc-900"
                 />
-                <span className="font-bold text-zinc-700 text-sm">Item is available for sale</span>
+                <span className="font-bold text-zinc-700 text-sm">{t("Item is available for sale")}</span>
               </label>
 
               <div className="pt-2 flex gap-3">
@@ -605,14 +607,14 @@ export default function MenuPage() {
                   onClick={() => setShowItemModal(false)}
                   className="flex-1 py-3 font-bold text-zinc-600 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isUploading}
                   className="flex-1 py-3 font-bold text-white bg-zinc-900 rounded-xl hover:bg-zinc-800 transition-colors disabled:opacity-50"
                 >
-                  {isUploading ? 'Saving...' : editingItemId ? 'Save Changes' : 'Create Item'}
+                  {isUploading ? t('Saving...') : editingItemId ? t('Save Changes') : t('Create Item')}
                 </button>
               </div>
             </form>

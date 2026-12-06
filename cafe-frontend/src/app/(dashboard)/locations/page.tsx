@@ -3,14 +3,18 @@
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
 import { getUser } from "@/lib/auth";
-import { Plus, Trash2, MapPin } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
+import { useLanguage } from "@/lib/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 export default function LocationsPage() {
+  const { t } = useLanguage();
   const [locations, setLocations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [newLocationName, setNewLocationName] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setUser(getUser());
@@ -44,15 +48,17 @@ export default function LocationsPage() {
     }
   };
 
-  const handleDeleteLocation = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this location? Tables currently assigned to it will retain the name string, but it won't be selectable for new tables.")) return;
-
+  const handleDelete = async () => {
+    if (!deleteId) return;
     try {
-      await api.delete(`/locations/${id}`);
+      await api.delete(`/locations/${deleteId}`);
       toast.success("Location deleted successfully");
+      fetchLocations();
     } catch (err: any) {
       console.error("Failed to delete location", err);
       toast.error(err.response?.data?.message || "Failed to delete location");
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -66,24 +72,24 @@ export default function LocationsPage() {
       {/* Header */}
       <div className="flex justify-between items-end mb-8">
         <div>
-          <h1 className="text-3xl font-black text-[#111111] mb-1">Locations Management</h1>
-          <p className="text-zinc-500 font-medium text-sm">Create and manage custom seating zones and areas.</p>
+          <h1 className="text-3xl font-black text-[#111111] mb-1">{t("Locations Management")}</h1>
+          <p className="text-zinc-500 font-medium text-sm">{t("Create and manage custom seating zones and areas.")}</p>
         </div>
 
         {isAdmin && (
           <form onSubmit={handleAddLocation} className="flex gap-3 items-end">
             <div>
-              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-1">Location Name</label>
+              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-1">{t("Location Name")}</label>
               <input
                 type="text"
-                placeholder="e.g. VIP Room"
+                placeholder={t("e.g. VIP Room")}
                 value={newLocationName}
                 onChange={(e) => setNewLocationName(e.target.value)}
                 className="w-48 bg-white border border-zinc-200 rounded-xl px-4 py-2.5 text-sm font-bold text-zinc-900 focus:outline-none focus:border-emerald-500 transition-colors"
               />
             </div>
             <button type="submit" className="bg-[#111111] hover:bg-black text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors">
-              <Plus size={18} /> Add Location
+              <Plus size={18} /> {t("Add Location")}
             </button>
           </form>
         )}
@@ -101,23 +107,34 @@ export default function LocationsPage() {
               </div>
               <h3 className="text-xl font-black text-zinc-900">{loc.name}</h3>
             </div>
-            {isAdmin && (
-              <button
-                onClick={() => handleDeleteLocation(loc.id)}
-                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"
-              >
-                <Trash2 size={16} />
-              </button>
-            )}
+              {isAdmin && (
+                <button
+                  onClick={() => setDeleteId(loc.id)}
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/60 hover:bg-rose-100 text-zinc-400 hover:text-rose-500 transition-colors shadow-sm border border-black/5 backdrop-blur-sm"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
           </div>
         ))}
       </div>
 
       {locations.length === 0 && (
         <div className="text-center bg-white border border-dashed border-zinc-200 rounded-3xl p-12 mt-6">
-          <p className="text-zinc-400 font-bold">No locations found. Add your first zone to get started.</p>
+          <p className="text-zinc-400 font-bold">{t("No locations found. Add your first location to get started.")}</p>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title={t("Delete Location?")}
+        message={t("Are you sure you want to delete this location? Tables currently assigned to it will retain the name string, but it won't be selectable for new tables.")}
+        confirmText={t("Delete")}
+        cancelText={t("Cancel")}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+        isDestructive={true}
+      />
     </div>
   );
 }

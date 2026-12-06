@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../config/db';
 import { AuthRequest } from '../middleware/auth';
-import { createABAPayWayTransaction } from '../utils/payway';
 import { sendOrderNotification } from '../services/telegram.service';
 
 export const createOrder = async (req: AuthRequest, res: Response) => {
@@ -13,7 +12,27 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: 'Order must contain at least one item' });
     }
 
-    const staffId = req.user!.id;
+    // Ensure valid staff ID
+    let staffId = req.user?.id;
+    if (staffId) {
+      const staffExists = await prisma.user.findUnique({ where: { id: staffId } });
+      if (!staffExists) {
+        const fallbackUser = await prisma.user.findFirst();
+        if (fallbackUser) staffId = fallbackUser.id;
+      }
+    } else {
+      const fallbackUser = await prisma.user.findFirst();
+      if (fallbackUser) staffId = fallbackUser.id;
+    }
+
+    // Ensure valid table ID
+    let validTableId: string | null = null;
+    if (tableId && typeof tableId === 'string' && tableId.trim() !== '') {
+      const tableExists = await prisma.table.findUnique({ where: { id: tableId } });
+      if (tableExists) {
+        validTableId = tableId;
+      }
+    }
 
     // Calculate total price
     let total = 0;
@@ -53,19 +72,17 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
 
       const newOrderNumber = lastOrder && lastOrder.orderNumber ? lastOrder.orderNumber + 1 : 1;
 
-      const isPayWay = paymentMethod === 'ABA_PAYWAY';
-
       // 2. Create Order first to get the Order ID for history tracking
       const order = await tx.order.create({
         data: {
           orderNumber: newOrderNumber,
-          tableId: tableId || null,
-          staffId,
+          tableId: validTableId,
+          staffId: staffId!,
           total: finalTotal,
           discount: discount,
           location: location || null,
           notes: notes,
-          status: isPayWay ? 'PENDING' : 'COMPLETED',
+          status: 'COMPLETED',
           orderItems: {
             create: orderItemsData
           }
@@ -80,24 +97,23 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
         }
       });
 
-      if (!isPayWay) {
-        let dbPaymentMethod = (paymentMethod || 'CASH').toUpperCase().replace(' ', '_');
-        if (!['CASH', 'CARD', 'MOBILE_PAYMENT', 'ABA_PAYWAY'].includes(dbPaymentMethod)) {
-          dbPaymentMethod = 'CASH';
-        }
-
-        const payment = await tx.payment.create({
-          data: {
-            orderId: order.id,
-            method: dbPaymentMethod as any,
-            amount: finalTotal
-          }
-        });
-        // Manually inject the payment into the returned order object
-        (order as any).payments = [payment];
-      } else {
-        (order as any).payments = [];
+      let dbPaymentMethod = (paymentMethod || 'CASH').toUpperCase().replace(' ', '_');
+      if (dbPaymentMethod === 'ABA_PAYWAY') {
+        dbPaymentMethod = 'MOBILE_PAYMENT';
       }
+      if (!['CASH', 'CARD', 'MOBILE_PAYMENT'].includes(dbPaymentMethod)) {
+        dbPaymentMethod = 'CASH';
+      }
+
+      const payment = await tx.payment.create({
+        data: {
+          orderId: order.id,
+          method: dbPaymentMethod as any,
+          amount: finalTotal
+        }
+      });
+      // Manually inject the payment into the returned order object
+      (order as any).payments = [payment];
 
       // 3. Calculate required inventory from recipes
       const inventoryNeeded = new Map<string, number>();
@@ -134,52 +150,30 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
           remainingNeeded -= deductAmount;
         }
 
-        await tx.inventoryItem.update({
-          where: { id: inventoryItemId },
-          data: { quantity: { decrement: totalNeeded } }
-        });
-
-        if (totalNeeded > 0) {
-          await tx.inventoryTransaction.create({
-            data: {
-              inventoryItemId,
-              type: 'STOCK_OUT',
-              quantity: totalNeeded,
-              reason: `Order #${order.orderNumber}`
-            }
+        const invItem = await tx.inventoryItem.findUnique({ where: { id: inventoryItemId } });
+        if (invItem) {
+          await tx.inventoryItem.update({
+            where: { id: inventoryItemId },
+            data: { quantity: { decrement: totalNeeded } }
           });
+
+          if (totalNeeded > 0) {
+            await tx.inventoryTransaction.create({
+              data: {
+                inventoryItemId,
+                type: 'STOCK_OUT',
+                quantity: totalNeeded,
+                reason: `Order #${order.orderNumber}`
+              }
+            });
+          }
         }
       }
 
       return order;
     });
 
-    if (paymentMethod === 'ABA_PAYWAY') {
-      try {
-        const tableLocation = newOrder.table?.location || 'Walk In';
-        const staffName = newOrder.staff?.name || 'Staff';
-
-        // Construct items payload for ABA PayWay
-        // Structure requires { name, quantity, price }
-        const paywayItems = newOrder.orderItems.map((oi: any) => ({
-          name: oi.menuItem?.name.replace(/[^a-zA-Z0-9\s]/g, '').slice(0, 50) || 'Item',
-          quantity: oi.quantity.toString(),
-          price: oi.price.toFixed(2)
-        }));
-
-        // If there's an overall discount, ABA PayWay doesn't have a discount field,
-        // so we can append a negative item to represent the discount.
-        // Wait, PayWay might reject negative prices. Let's just send the items and the total amount.
-
-        const paywayResponse = await createABAPayWayTransaction(newOrder.id, finalTotal, tableLocation, staffName, paywayItems, newOrder.discount);
-        return res.status(201).json({ ...newOrder, payway: paywayResponse });
-      } catch (err) {
-        console.error('Payway transaction failed', err);
-        return res.status(500).json({ message: 'Order created but PayWay transaction failed' });
-      }
-    }
-
-    // Send Telegram Notification for non-PayWay orders (Cash/Card)
+    // Send Telegram Notification
     sendOrderNotification(newOrder).catch(console.error);
 
     res.status(201).json(newOrder);
@@ -330,8 +324,6 @@ export const updateOrder = async (req: AuthRequest, res: Response) => {
       }
 
       // 4. Update the order with new items and status
-      const isPayWay = paymentMethod === 'ABA_PAYWAY';
-
       const updatedOrderRec = await tx.order.update({
         where: { id: existingOrder.id },
         data: {
@@ -340,7 +332,7 @@ export const updateOrder = async (req: AuthRequest, res: Response) => {
           discount: discount,
           location: location || null,
           notes: notes,
-          status: isPayWay ? 'PENDING' : 'COMPLETED',
+          status: 'COMPLETED',
           orderItems: {
             create: orderItemsData
           }
@@ -355,50 +347,27 @@ export const updateOrder = async (req: AuthRequest, res: Response) => {
         }
       });
 
-      if (!isPayWay) {
-        let dbPaymentMethod = (paymentMethod || 'CASH').toUpperCase().replace(' ', '_');
-        if (!['CASH', 'CARD', 'MOBILE_PAYMENT', 'ABA_PAYWAY'].includes(dbPaymentMethod)) {
-          dbPaymentMethod = 'CASH';
-        }
-
-        // Delete existing payments if any (since we are replacing it)
-        await tx.payment.deleteMany({ where: { orderId: existingOrder.id } });
-
-        const payment = await tx.payment.create({
-          data: {
-            orderId: existingOrder.id,
-            method: dbPaymentMethod as any,
-            amount: finalTotal
-          }
-        });
-        (updatedOrderRec as any).payments = [payment];
-      } else {
-        (updatedOrderRec as any).payments = [];
+      let dbPaymentMethod = (paymentMethod || 'CASH').toUpperCase().replace(' ', '_');
+      if (!['CASH', 'CARD', 'MOBILE_PAYMENT'].includes(dbPaymentMethod)) {
+        dbPaymentMethod = 'CASH';
       }
+
+      // Delete existing payments if any (since we are replacing it)
+      await tx.payment.deleteMany({ where: { orderId: existingOrder.id } });
+
+      const payment = await tx.payment.create({
+        data: {
+          orderId: existingOrder.id,
+          method: dbPaymentMethod as any,
+          amount: finalTotal
+        }
+      });
+      (updatedOrderRec as any).payments = [payment];
 
       return updatedOrderRec;
     });
 
-    if (paymentMethod === 'ABA_PAYWAY') {
-      try {
-        const tableLocation = updatedOrder.table?.location || 'Walk In';
-        const staffName = updatedOrder.staff?.name || 'Staff';
-
-        const paywayItems = updatedOrder.orderItems.map((oi: any) => ({
-          name: oi.menuItem?.name.replace(/[^a-zA-Z0-9\s]/g, '').slice(0, 50) || 'Item',
-          quantity: oi.quantity.toString(),
-          price: oi.price.toFixed(2)
-        }));
-
-        const paywayResponse = await createABAPayWayTransaction(updatedOrder.id, finalTotal, tableLocation, staffName, paywayItems, updatedOrder.discount);
-        return res.status(200).json({ ...updatedOrder, payway: paywayResponse });
-      } catch (err) {
-        console.error('Payway transaction failed', err);
-        return res.status(500).json({ message: 'Order updated but PayWay transaction failed' });
-      }
-    }
-
-    // Send Telegram Notification for non-PayWay updated orders (Cash/Card)
+    // Send Telegram Notification
     sendOrderNotification(updatedOrder).catch(console.error);
 
     res.status(200).json(updatedOrder);
@@ -422,9 +391,9 @@ export const getOrders = async (req: Request, res: Response) => {
       orderBy: { createdAt: 'desc' }
     });
     res.status(200).json(orders);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching orders:', error);
-    res.status(500).json({ message: 'Internal server error' });
+    res.status(500).json({ message: error?.message || 'Internal server error' });
   }
 };
 
@@ -456,8 +425,8 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
     }
 
     res.status(200).json(updatedOrder);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error updating order:', error);
-    res.status(500).json({ message: 'Internal server error' });
+    res.status(500).json({ message: error?.message || 'Internal server error' });
   }
 };

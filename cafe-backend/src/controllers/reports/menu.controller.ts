@@ -3,14 +3,19 @@ import prisma from '../../config/db';
 
 export const getMenuReport = async (req: Request, res: Response) => {
   try {
-    const { startDate, endDate } = req.query;
-    let whereClause: any = {
-      order: { status: 'COMPLETED' }
-    };
+    const { startDate, endDate, status } = req.query;
+    let whereClause: any = {};
+
+    if (status && status !== 'ALL') {
+      whereClause.order = { status };
+    } else if (!status) {
+      whereClause.order = { status: 'COMPLETED' };
+    }
 
     if (startDate && endDate) {
       const end = new Date(endDate as string);
       end.setHours(23, 59, 59, 999);
+      if (!whereClause.order) whereClause.order = {};
       whereClause.order.createdAt = {
         gte: new Date(startDate as string),
         lte: end

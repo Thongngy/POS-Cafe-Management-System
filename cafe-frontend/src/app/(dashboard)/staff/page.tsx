@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import { Plus, Users, Shield, Trash2, Edit3, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function StaffPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [staff, setStaff] = useState<any[]>([]);
@@ -92,15 +94,15 @@ export default function StaffPage() {
         <div>
           <h1 className="text-3xl font-black text-zinc-900 flex items-center gap-3">
             <Users size={32} className="text-indigo-600" /> 
-            Staff Management
+            {t("Staff Management")}
           </h1>
-          <p className="text-zinc-500 font-medium mt-1">Manage employee access and roles.</p>
+          <p className="text-zinc-500 font-medium mt-1">{t("Manage employee access and roles.")}</p>
         </div>
         <button 
           onClick={openAddModal}
           className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-sm transition-colors w-full sm:w-auto justify-center"
         >
-          <Plus size={20} /> Add Staff
+          <Plus size={20} /> {t("Add Staff")}
         </button>
       </div>
 
@@ -108,11 +110,11 @@ export default function StaffPage() {
         <table className="w-full text-left">
           <thead className="bg-zinc-50 border-b border-zinc-200 text-sm font-bold text-zinc-600 uppercase tracking-wider">
             <tr>
-              <th className="p-4">Name</th>
-              <th className="p-4">Email</th>
-              <th className="p-4">Role</th>
-              <th className="p-4">Added On</th>
-              <th className="p-4 text-right">Actions</th>
+              <th className="p-4">{t("Name")}</th>
+              <th className="p-4">{t("Email")}</th>
+              <th className="p-4">{t("Role")}</th>
+              <th className="p-4">{t("Added On")}</th>
+              <th className="p-4 text-right">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -141,14 +143,14 @@ export default function StaffPage() {
                     <button 
                       onClick={() => openEditModal(member)}
                       className="p-1.5 text-zinc-400 hover:text-blue-600 bg-white rounded-md shadow-sm border border-zinc-200 transition-colors"
-                      title="Edit Staff"
+                      title={t("Edit Staff")}
                     >
                       <Edit3 size={16} />
                     </button>
                     <button 
                       onClick={() => handleDelete(member.id)}
                       className="p-1.5 text-zinc-400 hover:text-rose-600 bg-white rounded-md shadow-sm border border-zinc-200 transition-colors"
-                      title="Delete Staff"
+                      title={t("Delete Staff")}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -159,7 +161,7 @@ export default function StaffPage() {
             {staff.length === 0 && (
               <tr>
                 <td colSpan={5} className="p-8 text-center text-zinc-500 font-medium">
-                  No staff members found.
+                  {t("No staff members found.")}
                 </td>
               </tr>
             )}
@@ -173,16 +175,16 @@ export default function StaffPage() {
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 rounded-t-2xl">
               <h3 className="font-bold text-xl text-zinc-900 flex items-center gap-2">
                 <Shield size={20} className="text-zinc-400" /> 
-                {editingId ? 'Edit Staff Member' : 'Add New Staff'}
+                {editingId ? t('Edit Staff Member') : t('Add New Staff')}
               </h3>
               <button onClick={() => setShowModal(false)} className="text-zinc-400 hover:text-zinc-600">✕</button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-5">
               <div>
-                <label className="block text-sm font-bold text-zinc-700 mb-1.5">Full Name</label>
+                <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Full Name")}</label>
                 <input
                   type="text"
-                  placeholder="e.g. John Doe"
+                  placeholder={t("e.g. John Doe")}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="text-black placeholder:text-zinc-400 w-full p-3 border border-zinc-200 rounded-xl focus:border-zinc-900 outline-none transition-colors"
@@ -190,10 +192,10 @@ export default function StaffPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-bold text-zinc-700 mb-1.5">Email Address</label>
+                <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Email Address")}</label>
                 <input
                   type="email"
-                  placeholder="john@cafe.com"
+                  placeholder={t("john@cafe.com")}
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="text-black placeholder:text-zinc-400 w-full p-3 border border-zinc-200 rounded-xl focus:border-zinc-900 outline-none transition-colors"
@@ -202,7 +204,7 @@ export default function StaffPage() {
 
               <div>
                 <label className="block text-sm font-bold text-zinc-700 mb-1.5">
-                  Password {editingId && <span className="text-zinc-400 font-normal">(Leave blank to keep current)</span>}
+                  {t("Password")} {editingId && <span className="text-zinc-400 font-normal">{t("(Leave blank to keep current)")}</span>}
                 </label>
                 <input
                   type="password"
@@ -214,16 +216,16 @@ export default function StaffPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-zinc-700 mb-1.5">Role</label>
+                <label className="block text-sm font-bold text-zinc-700 mb-1.5">{t("Role")}</label>
                 <Combobox 
-                  items={[{id: "WAITER", name: "Waiter"}, {id: "CASHIER", name: "Cashier"}, {id: "ADMIN", name: "Admin"}]}
-                  value={{id: formData.role, name: formData.role === "WAITER" ? "Waiter" : formData.role === "CASHIER" ? "Cashier" : "Admin"}}
+                  items={[{id: "WAITER", name: t("Waiter")}, {id: "CASHIER", name: t("Cashier")}, {id: "ADMIN", name: t("Admin")}]}
+                  value={{id: formData.role, name: formData.role === "WAITER" ? t("Waiter") : formData.role === "CASHIER" ? t("Cashier") : t("Admin")}}
                   onChange={(val) => setFormData({ ...formData, role: val ? val.id : "WAITER" })}
-                  displayValue={(r: any) => r ? r.name : "Select role"}
+                  displayValue={(r: any) => r ? r.name : t("Select role")}
                 >
-                  <ComboboxInput placeholder="Select role" className="!p-3 bg-white border-zinc-200" />
+                  <ComboboxInput placeholder={t("Select role")} className="!p-3 bg-white border-zinc-200" />
                   <ComboboxContent>
-                    <ComboboxEmpty>No role found</ComboboxEmpty>
+                    <ComboboxEmpty>{t("No role found")}</ComboboxEmpty>
                     <ComboboxList>
                       {(role: any) => <ComboboxItem key={role.id} value={role}>{role.name}</ComboboxItem>}
                     </ComboboxList>
@@ -237,13 +239,13 @@ export default function StaffPage() {
                   onClick={() => setShowModal(false)}
                   className="flex-1 py-3 font-bold text-zinc-600 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button 
                   type="submit"
                   className="flex-1 py-3 font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors"
                 >
-                  {editingId ? 'Save Changes' : 'Add Staff'}
+                  {editingId ? t('Save Changes') : t('Add Staff')}
                 </button>
               </div>
             </form>
@@ -258,9 +260,9 @@ export default function StaffPage() {
               <Trash2 size={24} className="text-rose-500" />
             </div>
             <div>
-              <h3 className="font-black text-xl text-zinc-900 mb-2">Remove Staff Member?</h3>
+              <h3 className="font-black text-xl text-zinc-900 mb-2">{t("Remove Staff Member?")}</h3>
               <p className="text-zinc-500 text-sm font-medium leading-relaxed">
-                Are you sure you want to remove this staff member? They will no longer be able to log in.
+                {t("Are you sure you want to remove this staff member? They will no longer be able to log in.")}
               </p>
             </div>
             <div className="flex gap-3">
@@ -268,13 +270,13 @@ export default function StaffPage() {
                 onClick={() => setDeleteConfirmId(null)}
                 className="flex-1 py-3 font-bold text-zinc-600 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button 
                 onClick={confirmDelete}
                 className="flex-1 py-3 font-bold text-white bg-rose-500 rounded-xl hover:bg-rose-600 transition-colors shadow-sm"
               >
-                Yes, Remove
+                {t("Yes, Remove")}
               </button>
             </div>
           </div>

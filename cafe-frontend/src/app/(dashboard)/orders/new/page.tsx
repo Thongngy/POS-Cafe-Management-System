@@ -3,16 +3,18 @@
 import { useState, useEffect } from "react";
 import api from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { Plus, Minus, Search, Trash2, CheckCircle2, ChevronRight, Filter, ChefHat, ArrowLeft, Banknote, CreditCard, Smartphone, X, ShoppingCart } from "lucide-react";
+import { Plus, Minus, Search, Trash2, CheckCircle2, ChevronRight, Filter, ChefHat, ArrowLeft, Banknote, CreditCard, Smartphone, X, ShoppingCart, Receipt } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import ReceiptModal from "@/components/ReceiptModal";
-import ABAPayWayModal from "@/components/ABAPayWayModal";
+import KHQRModal from "@/components/KHQRModal";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 import { QRCodeSVG } from "qrcode.react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function NewOrderPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<any[]>([]);
   const [tables, setTables] = useState<any[]>([]);
   const [menuItems, setMenuItems] = useState<any[]>([]);
@@ -25,7 +27,8 @@ export default function NewOrderPage() {
   const [location, setLocation] = useState("");
   const [selectedTableId, setSelectedTableId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
-  const [pendingPayWay, setPendingPayWay] = useState<any>(null);
+  const [pendingKHQR, setPendingKHQR] = useState(false);
+  const [khqrImage, setKhqrImage] = useState<string | null>(null);
   const [discount, setDiscount] = useState<number | string>("");
   const [notes, setNotes] = useState("");
   const [locations, setLocations] = useState<any[]>([]);
@@ -51,8 +54,8 @@ export default function NewOrderPage() {
           setNotes(order.notes || "");
           if (order.payments && order.payments.length > 0) {
             let method = order.payments[0].method;
-            if (method === 'ABA_PAYWAY') setPaymentMethod('ABA_PAYWAY');
-            else if (method === 'CARD') setPaymentMethod('Card');
+            if (method === 'CARD') setPaymentMethod('Card');
+            else if (method === 'MOBILE_PAYMENT') setPaymentMethod('Mobile Payment');
             else setPaymentMethod('Cash');
           }
 
@@ -75,11 +78,12 @@ export default function NewOrderPage() {
 
   const fetchData = async () => {
     try {
-      const [menuRes, tablesRes, locationsRes, modifiersRes] = await Promise.all([
+      const [menuRes, tablesRes, locationsRes, modifiersRes, khqrRes] = await Promise.all([
         api.get("/menu"),
         api.get("/tables"),
         api.get("/locations"),
-        api.get("/modifiers")
+        api.get("/modifiers"),
+        api.get("/settings/KHQR_IMAGE").catch(() => ({ data: null }))
       ]);
       setCategories(menuRes.data);
 
@@ -90,6 +94,9 @@ export default function NewOrderPage() {
       setLocations(locationsRes.data);
       setSugarLevels(modifiersRes.data.sugarLevels);
       setIceLevels(modifiersRes.data.iceLevels);
+      if (khqrRes.data && khqrRes.data.value) {
+        setKhqrImage(khqrRes.data.value);
+      }
     } catch (err) {
       console.error("Failed to load data", err);
     } finally {
@@ -136,39 +143,16 @@ export default function NewOrderPage() {
     setCart(prev => prev.filter(item => item.cartItemId !== cartItemId));
   };
 
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (pendingPayWay) {
-      interval = setInterval(async () => {
-        try {
-          // Poll the dedicated check-status endpoint
-          const res = await api.get(`/payway/check-status/${pendingPayWay.order.id}`);
-          if (res.data.paid) {
-            toast.success("Payment received via ABA PayWay!");
-
-            // Mark as complete and show receipt
-            const completedOrderData = {
-              ...pendingPayWay.order,
-              status: 'COMPLETED',
-              payments: [{ method: 'ABA_PAYWAY' }],
-              orderItems: cart // Pass the rich cart items which have names
-            };
-            setPendingPayWay(null);
-            setCompletedOrder(completedOrderData);
-          }
-        } catch (e) {
-          console.error("Failed to check PayWay status", e);
-        }
-      }, 3000);
-    }
-    return () => clearInterval(interval);
-  }, [pendingPayWay, cart]);
-
   const [completedOrder, setCompletedOrder] = useState<any>(null);
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (skipKHQR: boolean = false) => {
     if (cart.length === 0) return toast.error("Cart is empty");
     if (isSubmitting) return;
+
+    if (paymentMethod === 'Mobile Payment' && khqrImage && !skipKHQR) {
+      setPendingKHQR(true);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -193,10 +177,7 @@ export default function NewOrderPage() {
         res = await api.post('/orders', orderPayload);
       }
 
-      if (paymentMethod === 'ABA_PAYWAY' && res.data.payway?.qrString) {
-        setPendingPayWay({ order: res.data, qrString: res.data.payway.qrString });
-        return;
-      }
+
 
       // Set the completed order to show the receipt modal
       setCompletedOrder({
@@ -206,7 +187,7 @@ export default function NewOrderPage() {
       toast.success("Order placed successfully!");
     } catch (err: any) {
       console.error("Checkout failed:", err);
-      toast.error(err.response?.data?.message || "Failed to place order.");
+      toast.error(err.response?.data?.message || err.message || "Failed to place order.");
     } finally {
       setIsSubmitting(false);
     }
@@ -256,28 +237,28 @@ export default function NewOrderPage() {
               <h1 className="text-xl md:text-2xl font-black text-zinc-900 flex items-center gap-2">
                 {editingOrder ? (
                   <>
-                    <span className="bg-amber-500 text-white px-2 py-0.5 rounded text-lg hidden sm:inline-block">Edit</span>
-                    Order #{editingOrder.orderNumber}
+                    <span className="bg-amber-500 text-white px-2 py-0.5 rounded text-lg hidden sm:inline-block">{t("Edit")}</span>
+                    {t("Order")} #{editingOrder.orderNumber}
                   </>
                 ) : (
                   <>
-                    <span className="bg-blue-600 text-white px-2 py-0.5 rounded text-lg hidden sm:inline-block">New</span>
-                    Order
+                    <span className="bg-blue-600 text-white px-2 py-0.5 rounded text-lg hidden sm:inline-block">{t("New")}</span>
+                    {t("Order")}
                   </>
                 )}
               </h1>
               <p className="text-xs md:text-sm font-medium text-zinc-500 hidden sm:block">
-                {editingOrder ? 'Update pending order details below' : 'Build your order by selecting items from the catalog below'}
+                {editingOrder ? t("Update pending order details below") : t("Build your order by selecting items from the catalog below")}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <button
-              onClick={handlePlaceOrder}
+              onClick={() => handlePlaceOrder(false)}
               disabled={cart.length === 0 || isSubmitting}
               className="bg-[#111111] hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 md:px-5 py-2.5 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-center"
             >
-              {isSubmitting ? "..." : "Confirm Order"}
+              {isSubmitting ? "..." : t("Confirm Order")}
             </button>
             <button
               onClick={() => setIsCartOpen(true)}
@@ -303,7 +284,7 @@ export default function NewOrderPage() {
             <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
-              placeholder="Search..."
+              placeholder={t("Search...")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:outline-none focus:border-zinc-300 text-zinc-900 placeholder:text-zinc-400"
@@ -316,7 +297,7 @@ export default function NewOrderPage() {
               className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${activeCategory === "All Categories" ? "bg-[#111111] text-white" : "border border-zinc-200 text-zinc-600 hover:bg-zinc-50"
                 }`}
             >
-              All Categories
+              {t("All Categories")}
             </button>
             {categories.map(cat => (
               <button
@@ -387,7 +368,8 @@ export default function NewOrderPage() {
       `}>
         <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-white">
           <h2 className="text-lg font-black text-zinc-900 flex items-center gap-2">
-            <ShoppingCart size={20} /> Order Summary
+            <Receipt size={20} className="text-indigo-600" />
+            {t("Order Summary")}
           </h2>
           <div className="flex items-center gap-2">
             <span className="bg-[#111111] text-white text-xs font-bold px-2 py-1 rounded-md">{totalItems} items</span>
@@ -403,7 +385,7 @@ export default function NewOrderPage() {
         {/* Cart Items */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {cart.length === 0 ? (
-            <div className="text-center text-zinc-400 font-medium py-10">Cart is empty</div>
+            <div className="text-center text-zinc-400 font-medium py-10">{t("Cart is empty")}</div>
           ) : (
             cart.map((item) => (
               <div key={item.cartItemId} className="flex flex-col gap-3">
@@ -431,7 +413,7 @@ export default function NewOrderPage() {
                 {/* Mock Modifiers */}
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className="text-[9px] font-black uppercase text-zinc-400 tracking-widest block mb-1">Sugar Level</label>
+                    <label className="text-[9px] font-black uppercase text-zinc-400 tracking-widest block mb-1">{t("Sugar Level")}</label>
                     <Combobox
                       items={[{ id: "default", name: "Default" }, ...sugarLevels]}
                       value={item.sugar ? sugarLevels.find(l => l.name === item.sugar) || { id: "default", name: "Default" } : { id: "default", name: "Default" }}
@@ -450,7 +432,7 @@ export default function NewOrderPage() {
                     </Combobox>
                   </div>
                   <div className="flex-1">
-                    <label className="text-[9px] font-black uppercase text-zinc-400 tracking-widest block mb-1">Ice Level</label>
+                    <label className="text-[9px] font-black uppercase text-zinc-400 tracking-widest block mb-1">{t("Ice Level")}</label>
                     <Combobox
                       items={[{ id: "default", name: "Default" }, ...iceLevels]}
                       value={item.ice ? iceLevels.find(l => l.name === item.ice) || { id: "default", name: "Default" } : { id: "default", name: "Default" }}
@@ -478,7 +460,7 @@ export default function NewOrderPage() {
         <div className="p-5 border-t border-zinc-100 bg-white space-y-4">
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">Location</label>
+              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">{t("Location")}</label>
               <Combobox
                 items={locations}
                 value={locations.find(l => l.name === location) || (location ? { id: "custom", name: location } : null)}
@@ -488,11 +470,11 @@ export default function NewOrderPage() {
                     setSelectedTableId(""); // Reset table when location changes
                   }
                 }}
-                displayValue={loc => loc ? loc.name : "Select Location"}
+                displayValue={loc => loc ? loc.name : t("Select Location")}
               >
-                <ComboboxInput placeholder="Select Location" className="!p-2.5 bg-white border-zinc-200" />
+                <ComboboxInput placeholder={t("Select Location")} className="!p-2.5 bg-white border-zinc-200" />
                 <ComboboxContent>
-                  <ComboboxEmpty>No location found.</ComboboxEmpty>
+                  <ComboboxEmpty>{t("No location found.")}</ComboboxEmpty>
                   <ComboboxList>
                     {(loc: any) => (
                       <ComboboxItem key={loc.id} value={loc}>
@@ -504,7 +486,7 @@ export default function NewOrderPage() {
               </Combobox>
             </div>
             <div className="flex-1">
-              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">Table Number</label>
+              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">{t("Table Number")}</label>
               <Combobox
                 items={location.toLowerCase().includes("takeaway") ? [] : tables}
                 value={tables.find(t => t.id === selectedTableId) || null}
@@ -513,15 +495,15 @@ export default function NewOrderPage() {
                     setSelectedTableId(val.id);
                   }
                 }}
-                displayValue={(t: any) => t ? `Table ${t.number}` : (location.toLowerCase().includes("takeaway") ? "N/A (Takeaway)" : "Select Table")}
+                displayValue={(tbl: any) => tbl ? `${t("Table")} ${tbl.number}` : (location.toLowerCase().includes("takeaway") ? t("N/A (Takeaway)") : t("Select Table"))}
               >
-                <ComboboxInput placeholder={location.toLowerCase().includes("takeaway") ? "N/A (Takeaway)" : "Select Table"} disabled={location.toLowerCase().includes("takeaway")} className="!p-2.5 bg-white border-zinc-200" />
+                <ComboboxInput placeholder={location.toLowerCase().includes("takeaway") ? t("N/A (Takeaway)") : t("Select Table")} disabled={location.toLowerCase().includes("takeaway")} className="!p-2.5 bg-white border-zinc-200" />
                 <ComboboxContent>
-                  <ComboboxEmpty>No table found.</ComboboxEmpty>
+                  <ComboboxEmpty>{t("No table found.")}</ComboboxEmpty>
                   <ComboboxList>
-                    {(t: any) => (
-                      <ComboboxItem key={t.id} value={t}>
-                        Table {t.number}
+                    {(tbl: any) => (
+                      <ComboboxItem key={tbl.id} value={tbl}>
+                        {t("Table")} {tbl.number}
                       </ComboboxItem>
                     )}
                   </ComboboxList>
@@ -531,7 +513,7 @@ export default function NewOrderPage() {
           </div>
 
           <div>
-            <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">Payment Method</label>
+            <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">{t("Payment Method")}</label>
             <div className="grid grid-cols-3 gap-2 mb-2">
               <button
                 onClick={() => setPaymentMethod('Cash')}
@@ -539,7 +521,7 @@ export default function NewOrderPage() {
                   }`}
               >
                 <Banknote size={18} />
-                <span className="text-[10px] font-bold">Cash</span>
+                <span className="text-[10px] font-bold">{t("Cash")}</span>
               </button>
               <button
                 onClick={() => setPaymentMethod('Card')}
@@ -547,7 +529,7 @@ export default function NewOrderPage() {
                   }`}
               >
                 <CreditCard size={18} />
-                <span className="text-[10px] font-bold">Card</span>
+                <span className="text-[10px] font-bold">{t("Card")}</span>
               </button>
               <button
                 onClick={() => setPaymentMethod('Mobile Payment')}
@@ -555,20 +537,14 @@ export default function NewOrderPage() {
                   }`}
               >
                 <Smartphone size={18} />
-                <span className="text-[10px] font-bold text-center leading-tight">Mobile<br />Payment</span>
+                <span className="text-[10px] font-bold text-center leading-tight whitespace-pre-wrap">{t("Mobile Payment").replace(" ", "\n")}</span>
               </button>
             </div>
-            <button
-              onClick={() => setPaymentMethod('ABA_PAYWAY')}
-              className={`w-full py-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all ${paymentMethod === 'ABA_PAYWAY' ? 'border-zinc-900 shadow-sm bg-zinc-50 text-zinc-900' : 'border-zinc-200 text-zinc-400 hover:bg-zinc-50'} font-bold text-[11px]`}
-            >
-              <Smartphone size={14} /> ABA PayWay
-            </button>
           </div>
 
           <div className="flex gap-4">
             <div className="w-1/3">
-              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">Discount ($)</label>
+              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">{t("Discount")} ($)</label>
               <input
                 type="number"
                 value={discount}
@@ -578,7 +554,7 @@ export default function NewOrderPage() {
               />
             </div>
             <div className="flex-1">
-              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">Special Instructions</label>
+              <label className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block mb-2">{t("Special Instructions")}</label>
               <input
                 type="text"
                 value={notes} onChange={e => setNotes(e.target.value)}
@@ -592,15 +568,15 @@ export default function NewOrderPage() {
         {/* Footer Checkout */}
         <div className="p-5 pt-0 bg-white">
           <div className="bg-[#111111] rounded-2xl p-4 flex justify-between items-center shadow-lg mb-3">
-            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Total Amount</span>
+            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">{t("Total Amount")}</span>
             <span className="text-2xl font-black text-white">${total.toFixed(2)}</span>
           </div>
           <button
-            onClick={handlePlaceOrder}
+            onClick={() => handlePlaceOrder(false)}
             disabled={cart.length === 0 || isSubmitting}
             className="w-full bg-[#111111] hover:bg-black disabled:bg-zinc-300 disabled:text-zinc-500 text-white py-4 rounded-2xl font-black text-lg transition-colors shadow-sm"
           >
-            {isSubmitting ? "Processing..." : "Confirm Order"}
+            {isSubmitting ? t("Processing...") : t("Confirm Order")}
           </button>
         </div>
       </div>
@@ -610,13 +586,18 @@ export default function NewOrderPage() {
         <ReceiptModal order={completedOrder} onClose={handleCloseReceipt} />
       )}
 
-      {/* ABA PayWay QR Modal */}
-      {pendingPayWay && (
-        <ABAPayWayModal
-          qrString={pendingPayWay.qrString}
+
+
+      {/* KHQR Modal */}
+      {pendingKHQR && khqrImage && (
+        <KHQRModal
+          khqrImage={khqrImage}
           amount={total}
-          merchantName="Yem Thongngy"
-          onClose={() => setPendingPayWay(null)}
+          onClose={() => setPendingKHQR(false)}
+          onPaymentReceived={() => {
+            setPendingKHQR(false);
+            handlePlaceOrder(true);
+          }}
         />
       )}
     </div>

@@ -19,6 +19,8 @@ export const metadata: Metadata = {
 
 import { Toaster } from "react-hot-toast";
 
+import { LanguageProvider } from "@/lib/LanguageContext";
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -26,8 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${kantumruyPro.variable} ${geistMono.variable} h-full antialiased font-sans`}
     >
       <body className="h-full flex flex-col overflow-hidden">
-        {children}
-        <Toaster position="top-right" />
+        <LanguageProvider>
+          {children}
+          <Toaster position="top-right" />
+        </LanguageProvider>
       </body>
     </html>
   );

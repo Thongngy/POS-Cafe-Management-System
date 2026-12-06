@@ -7,9 +7,11 @@ import { Plus, ChevronDown, Calendar, Search } from "lucide-react";
 import Link from "next/link";
 import ReceiptModal from "@/components/ReceiptModal";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function OrdersManager() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("Active Orders");
@@ -58,15 +60,15 @@ export default function OrdersManager() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#111111] mb-1">Order</h1>
-          <p className="text-zinc-500 font-medium text-sm">View and manage customer Order history</p>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#111111] mb-1">{t("Order")}</h1>
+          <p className="text-zinc-500 font-medium text-sm">{t("View and manage customer Order history")}</p>
         </div>
 
         <Link
           href="/orders/new"
           className="bg-[#111111] hover:bg-black text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors w-full sm:w-auto justify-center"
         >
-          <Plus size={18} /> New Order
+          <Plus size={18} /> {t("New Order")}
         </Link>
       </div>
 
@@ -78,7 +80,7 @@ export default function OrdersManager() {
             className={`px-6 py-2 rounded-lg font-bold text-sm transition-all whitespace-nowrap ${activeTab === "Active Orders" ? "bg-white text-black shadow-sm" : "text-zinc-500 hover:text-zinc-700"
               }`}
           >
-            Active Orders
+            {t("Active Orders")}
           </button>
         </div>
 
@@ -92,7 +94,7 @@ export default function OrdersManager() {
               {filterDate ? (() => {
                 const [year, month, day] = filterDate.split('-');
                 return `${day}/${month}/${year}`;
-              })() : "All Dates"}
+              })() : t("All Dates")}
             </span>
             <input
               ref={dateInputRef}
@@ -119,13 +121,13 @@ export default function OrdersManager() {
         <table className="w-full text-left min-w-[1000px]">
           <thead className="border-b border-zinc-100 text-[11px] font-black text-zinc-900 uppercase tracking-wider">
             <tr>
-              <th className="p-5 whitespace-nowrap">Order #</th>
-              <th className="p-5 whitespace-nowrap">Location / Table</th>
-              <th className="p-5 whitespace-nowrap">Date</th>
-              <th className="p-5 min-w-[300px]">Menu Items</th>
-              <th className="p-5 whitespace-nowrap">Total Amount</th>
-              <th className="p-5 whitespace-nowrap">Status</th>
-              <th className="p-5 text-right whitespace-nowrap">Actions</th>
+              <th className="p-5 whitespace-nowrap">{t("Order #")}</th>
+              <th className="hidden xl:table-cell p-5 whitespace-nowrap">{t("Location / Table")}</th>
+              <th className="hidden xl:table-cell p-5 whitespace-nowrap">{t("Date")}</th>
+              <th className="p-5 min-w-[300px]">{t("Menu Items")}</th>
+              <th className="p-5 whitespace-nowrap">{t("Total Amount")}</th>
+              <th className="p-5 whitespace-nowrap">{t("Status")}</th>
+              <th className="p-5 text-right whitespace-nowrap">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -147,7 +149,7 @@ export default function OrdersManager() {
                   <td className="p-5 font-black text-zinc-900 text-sm whitespace-nowrap">
                     #{order.orderNumber || order.id.slice(-4)}
                   </td>
-                  <td className="p-5 font-bold text-zinc-800 text-sm whitespace-nowrap">
+                  <td className="hidden xl:table-cell p-5 font-bold text-zinc-800 text-sm whitespace-nowrap">
                     <span className="flex items-center gap-1.5">
                       {(() => {
                         const loc = order.location || order.table?.location;
@@ -158,14 +160,14 @@ export default function OrdersManager() {
                         } else if (hasLoc) {
                           return <>{loc}</>;
                         } else if (order.table) {
-                          return <>Table {order.table.number}</>;
+                          return <>{t("Table")} {order.table.number}</>;
                         } else {
                           return <span className="text-zinc-500">-</span>;
                         }
                       })()}
                     </span>
                   </td>
-                  <td className="p-5 whitespace-nowrap">
+                  <td className="hidden xl:table-cell p-5 whitespace-nowrap">
                     <div className="text-xs font-bold text-zinc-400">{dateStr}, {timeStr}</div>
                   </td>
                   <td className="p-5 align-top min-w-[300px]">
@@ -200,9 +202,9 @@ export default function OrdersManager() {
                   </td>
                   <td className="p-5">
                     <span className="bg-zinc-100 text-zinc-600 px-3 py-1.5 rounded-full text-xs font-bold tracking-wide">
-                      {order.status === 'COMPLETED' ? 'Completed' :
-                        order.status === 'PENDING' ? 'Pending' :
-                          order.status === 'IN_PROGRESS' ? 'In Progress' : 'Cancelled'}
+                      {order.status === 'COMPLETED' ? t("Completed") :
+                        order.status === 'PENDING' ? t("Pending") :
+                          order.status === 'IN_PROGRESS' ? t("In Progress") : t("Cancelled")}
                     </span>
                   </td>
                   <td className="p-5 text-right">
@@ -210,7 +212,7 @@ export default function OrdersManager() {
                       onClick={() => setSelectedReceipt(order)}
                       className="border border-zinc-200 text-zinc-900 bg-white hover:bg-zinc-50 px-4 py-2 rounded-xl text-xs font-bold transition-colors"
                     >
-                      View Receipt
+                      {t("View Receipt")}
                     </button>
                   </td>
                 </tr>
@@ -220,7 +222,7 @@ export default function OrdersManager() {
             {filteredOrders.length === 0 && (
               <tr>
                 <td colSpan={7} className="p-12 text-center text-zinc-400 font-medium">
-                  No orders found.
+                  {t("No orders found.")}
                 </td>
               </tr>
             )}

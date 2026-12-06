@@ -3,16 +3,18 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { getUser, logout } from "@/lib/auth";
+import { useLanguage } from "@/lib/LanguageContext";
 import Link from "next/link";
-import { 
-  LayoutDashboard, 
-  Package, 
-  Coffee, 
-  PlusCircle, 
-  Receipt, 
-  Users, 
-  TrendingUp, 
-  Settings, 
+import {
+  Languages,
+  LayoutDashboard,
+  Package,
+  Coffee,
+  PlusCircle,
+  Receipt,
+  Users,
+  TrendingUp,
+  Settings,
   LogOut,
   Store,
   ChevronDown,
@@ -30,6 +32,7 @@ export default function DashboardLayout({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const { language, setLanguage, t } = useLanguage();
 
   useEffect(() => {
     const currentUser = getUser();
@@ -62,9 +65,9 @@ export default function DashboardLayout({
     { name: "New Order", path: "/orders/new", icon: <PlusCircle size={20} /> },
     { name: "Orders", path: "/orders", icon: <Receipt size={20} /> },
     { name: "Staff", path: "/staff", icon: <Users size={20} />, adminOnly: true },
-    { 
-      name: "Reports", 
-      icon: <TrendingUp size={20} />, 
+    {
+      name: "Reports",
+      icon: <TrendingUp size={20} />,
       adminOnly: true,
       subItems: [
         { name: "Orders", path: "/reports/orders", icon: <FileText size={16} /> },
@@ -81,9 +84,9 @@ export default function DashboardLayout({
     <div className="h-screen overflow-hidden bg-zinc-50 flex font-sans w-full relative">
       {/* Mobile menu overlay */}
       {isMobileMenuOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden" 
-          onClick={() => setIsMobileMenuOpen(false)} 
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
@@ -96,17 +99,17 @@ export default function DashboardLayout({
           ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}>
           <div className="p-6 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-600/20">
-              <Store size={20} className="text-white" />
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm border border-zinc-200 overflow-hidden shrink-0">
+              <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
             </div>
             <div>
-              <h1 className="text-lg font-black text-zinc-900 tracking-tight leading-none">Cafe POS</h1>
+              <h1 className="text-lg font-black text-zinc-900 tracking-tight leading-none">អនុវិទ្យាល័យ កាហ្វេ</h1>
               <p className="text-[10px] text-zinc-500 mt-1 uppercase tracking-widest font-bold">{user.role}</p>
             </div>
           </div>
 
           <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto custom-scrollbar">
-            <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-4 px-3">Navigation</div>
+            <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-4 px-3">{t('Navigation')}</div>
 
             {navItems.map((item) => {
               if (item.adminOnly && user.role !== "ADMIN") return null;
@@ -120,19 +123,19 @@ export default function DashboardLayout({
                     <button
                       onClick={() => toggleMenu(item.name)}
                       className={`flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 group w-full ${isActive || isExpanded
-                          ? "bg-indigo-50 text-indigo-700 font-bold shadow-sm border border-indigo-100/50"
-                          : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
+                        ? "bg-indigo-50 text-indigo-700 font-bold shadow-sm border border-indigo-100/50"
+                        : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
                         }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`transition-colors duration-200 ${isActive || isExpanded ? "text-indigo-600" : "text-zinc-400 group-hover:text-zinc-600"}`}>
                           {item.icon}
                         </div>
-                        {item.name}
+                        {t(item.name)}
                       </div>
                       <ChevronDown size={16} className={`transition-transform duration-200 ${isExpanded ? "rotate-180 text-indigo-600" : "text-zinc-400 group-hover:text-zinc-600"}`} />
                     </button>
-                    
+
                     {/* Sub Items */}
                     {isExpanded && (
                       <div className="pl-5 pt-1 space-y-1 flex flex-col relative before:content-[''] before:absolute before:left-7 before:top-2 before:bottom-2 before:w-px before:bg-zinc-200">
@@ -143,14 +146,14 @@ export default function DashboardLayout({
                               key={sub.name}
                               href={sub.path}
                               className={`flex items-center gap-3 pl-6 pr-3 py-2 rounded-xl transition-all duration-200 text-sm ${isSubActive
-                                  ? "text-indigo-700 font-bold"
-                                  : "text-zinc-500 hover:text-zinc-900 font-medium hover:bg-zinc-50"
+                                ? "text-indigo-700 font-bold"
+                                : "text-zinc-500 hover:text-zinc-900 font-medium hover:bg-zinc-50"
                                 }`}
                             >
                               <div className={`transition-colors duration-200 ${isSubActive ? "text-indigo-600" : "text-zinc-400"}`}>
                                 {sub.icon}
                               </div>
-                              {sub.name}
+                              {t(sub.name)}
                             </Link>
                           );
                         })}
@@ -167,14 +170,14 @@ export default function DashboardLayout({
                   key={item.name}
                   href={item.path!}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${isActive
-                      ? "bg-indigo-50 text-indigo-700 font-bold shadow-sm border border-indigo-100/50"
-                      : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
+                    ? "bg-indigo-50 text-indigo-700 font-bold shadow-sm border border-indigo-100/50"
+                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
                     }`}
                 >
                   <div className={`transition-colors duration-200 ${isActive ? "text-indigo-600" : "text-zinc-400 group-hover:text-zinc-600"}`}>
                     {item.icon}
                   </div>
-                  {item.name}
+                  {t(item.name)}
                 </Link>
               );
             })}
@@ -190,13 +193,22 @@ export default function DashboardLayout({
                 <p className="text-xs text-zinc-500 truncate">{user.email || 'user@example.com'}</p>
               </div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-zinc-600 font-bold bg-white border border-zinc-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors shadow-sm"
-            >
-              <LogOut size={18} />
-              <span>Logout</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setLanguage(language === 'en' ? 'km' : 'en')}
+                className="flex items-center justify-center p-2.5 rounded-xl text-zinc-600 bg-white border border-zinc-200 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 transition-colors shadow-sm"
+                title="Toggle Language"
+              >
+                <Languages size={18} />
+              </button>
+              <button
+                onClick={handleLogout}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-zinc-600 font-bold bg-white border border-zinc-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors shadow-sm"
+              >
+                <LogOut size={18} />
+                <span>{t('Logout')}</span>
+              </button>
+            </div>
           </div>
         </aside>
       )}
@@ -207,12 +219,12 @@ export default function DashboardLayout({
         {!isNewOrderPage && (
           <div className="lg:hidden flex items-center justify-between p-4 border-b border-zinc-200 bg-white shadow-sm flex-shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-600/20">
-                <Store size={16} className="text-white" />
+              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm border border-zinc-200 overflow-hidden shrink-0">
+                <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
               </div>
-              <h1 className="text-base font-black text-zinc-900 tracking-tight">Cafe POS</h1>
+              <h1 className="text-base font-black text-zinc-900 tracking-tight">អនុវិទ្យាល័យ កាហ្វេ</h1>
             </div>
-            <button 
+            <button
               onClick={() => setIsMobileMenuOpen(true)}
               className="p-2 bg-zinc-100 rounded-lg text-zinc-600 hover:bg-zinc-200 transition-colors"
             >
@@ -220,7 +232,7 @@ export default function DashboardLayout({
             </button>
           </div>
         )}
-        
+
         <div className={`flex-1 overflow-y-auto custom-scrollbar ${isNewOrderPage ? '' : 'p-4 md:p-6 lg:p-8'}`}>
           {children}
         </div>

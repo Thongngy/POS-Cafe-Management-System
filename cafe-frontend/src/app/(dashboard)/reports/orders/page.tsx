@@ -13,24 +13,10 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-
-const statuses = [
-  { label: 'All Statuses', value: 'ALL' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'In Progress', value: 'IN_PROGRESS' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-];
-
-const payments = [
-  { label: 'All Payments', value: 'ALL' },
-  { label: 'Cash', value: 'CASH' },
-  { label: 'Card', value: 'CARD' },
-  { label: 'Mobile Payment', value: 'MOBILE_PAYMENT' },
-  { label: 'ABA PayWay', value: 'ABA_PAYWAY' }
-];
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function OrdersReportPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [data, setData] = useState<any[]>([]);
@@ -87,18 +73,33 @@ export default function OrdersReportPage() {
   const filteredTotalRevenue = filteredData.reduce((sum, o) => sum + o.total, 0);
   const filteredAvgOrderValue = filteredTotalOrders > 0 ? filteredTotalRevenue / filteredTotalOrders : 0;
 
+  const statuses = [
+    { label: t('All Statuses'), value: 'ALL' },
+    { label: t('Completed'), value: 'COMPLETED' },
+    { label: t('Pending'), value: 'PENDING' },
+    { label: t('In Progress'), value: 'IN_PROGRESS' },
+    { label: t('Cancelled'), value: 'CANCELLED' }
+  ];
+
+  const payments = [
+    { label: t('All Payments'), value: 'ALL' },
+    { label: t('Cash'), value: 'CASH' },
+    { label: t('Card'), value: 'CARD' },
+    { label: t('Mobile Payment'), value: 'MOBILE_PAYMENT' }
+  ];
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="shrink-0">
           <h1 className="text-3xl font-black text-zinc-900 flex items-center gap-3">
             <Receipt size={32} className="text-indigo-600" />
-            Orders Report
+            {t("Orders Report")}
           </h1>
-          <p className="text-zinc-500 font-medium mt-1">Detailed breakdown of your orders based on the selected filters.</p>
+          <p className="text-zinc-500 font-medium mt-1">{t("Detailed breakdown of your orders based on the selected filters.")}</p>
         </div>
 
-        <div className="flex items-center gap-2 xl:gap-3 flex-nowrap justify-end">
+        <div className="flex flex-wrap items-center gap-2 lg:gap-3 justify-start lg:justify-end">
           <div className="w-[140px] xl:w-[160px] shrink-0">
             <Combobox
               items={statuses}
@@ -106,9 +107,9 @@ export default function OrdersReportPage() {
               onChange={(val) => setStatusFilter(val ? val.value : 'ALL')}
               displayValue={(item) => item ? item.label : ""}
             >
-              <ComboboxInput placeholder="Select Status" showClear />
+              <ComboboxInput placeholder={t("Select Status")} showClear />
               <ComboboxContent>
-                <ComboboxEmpty>No status found.</ComboboxEmpty>
+                <ComboboxEmpty>{t("No status found.")}</ComboboxEmpty>
                 <ComboboxList>
                   {(item) => (
                     <ComboboxItem key={item.value} value={item}>
@@ -127,9 +128,9 @@ export default function OrdersReportPage() {
               onChange={(val) => setPaymentFilter(val ? val.value : 'ALL')}
               displayValue={(item) => item ? item.label : ""}
             >
-              <ComboboxInput placeholder="Select Payment" showClear />
+              <ComboboxInput placeholder={t("Select Payment")} showClear />
               <ComboboxContent>
-                <ComboboxEmpty>No payment found.</ComboboxEmpty>
+                <ComboboxEmpty>{t("No payment found.")}</ComboboxEmpty>
                 <ComboboxList>
                   {(item) => (
                     <ComboboxItem key={item.value} value={item}>
@@ -149,7 +150,7 @@ export default function OrdersReportPage() {
               onChange={e => setStartDate(e.target.value)}
               className="text-sm font-bold text-zinc-700 bg-transparent border-none outline-none cursor-pointer"
             />
-            <span className="text-zinc-300 font-medium">to</span>
+            <span className="text-zinc-300 font-medium">{t("to")}</span>
             <input
               type="date"
               value={endDate}
@@ -167,7 +168,7 @@ export default function OrdersReportPage() {
             <Receipt size={28} className="text-indigo-600" />
           </div>
           <div>
-            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">Total Orders</p>
+            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">{t("Total Orders")}</p>
             <h3 className="text-3xl font-black text-zinc-900">{loading ? '...' : filteredTotalOrders}</h3>
           </div>
         </div>
@@ -177,7 +178,7 @@ export default function OrdersReportPage() {
             <DollarSign size={28} className="text-emerald-600" />
           </div>
           <div>
-            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">Total Revenue</p>
+            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">{t("Total Revenue")}</p>
             <h3 className="text-3xl font-black text-zinc-900">{loading ? '...' : `$${filteredTotalRevenue.toFixed(2)}`}</h3>
           </div>
         </div>
@@ -187,7 +188,7 @@ export default function OrdersReportPage() {
             <Target size={28} className="text-amber-600" />
           </div>
           <div>
-            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">Avg Order Value</p>
+            <p className="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-1">{t("Avg Order Value")}</p>
             <h3 className="text-3xl font-black text-zinc-900">{loading ? '...' : `$${filteredAvgOrderValue.toFixed(2)}`}</h3>
           </div>
         </div>
@@ -199,25 +200,25 @@ export default function OrdersReportPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-zinc-50/50 border-b border-zinc-200">
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px]">Order #</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[180px]">Date</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest">Cashier</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest">Location / Table</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[100px]">Status</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px]">Payment</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px] text-right">Subtotal</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px] text-right">Discount</th>
-                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px] text-right">Total</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px]">{t("Order #")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[180px]">{t("Date")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest">{t("Cashier")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest">{t("Location / Table")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[100px]">{t("Status")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px]">{t("Payment")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px] text-right">{t("Subtotal")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px] text-right">{t("Discount")}</th>
+                <th className="p-5 font-black text-[10px] text-zinc-400 uppercase tracking-widest w-[120px] text-right">{t("Total")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-12 text-center text-zinc-400 font-medium">Loading report data...</td>
+                  <td colSpan={9} className="p-12 text-center text-zinc-400 font-medium">{t("Loading report data...")}</td>
                 </tr>
               ) : filteredData.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-12 text-center text-zinc-400 font-medium">No orders found matching criteria.</td>
+                  <td colSpan={9} className="p-12 text-center text-zinc-400 font-medium">{t("No orders found matching criteria.")}</td>
                 </tr>
               ) : (
                 filteredData.map((order) => {
@@ -225,7 +226,7 @@ export default function OrdersReportPage() {
 
                   const rawLoc = order.location || order.table?.location;
                   const loc = rawLoc && rawLoc.trim() !== "" ? rawLoc : "-";
-                  const tableDisplay = order.table ? `Table ${order.table.number}` : null;
+                  const tableDisplay = order.table ? `${t("Table")} ${order.table.number}` : null;
 
                   return (
                     <tr key={order.id} className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50/50 transition-colors">
